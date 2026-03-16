@@ -368,6 +368,8 @@ export function convertMessagesToInputItems(
           pushAssistantText();
           const callIdRaw = toNonEmptyString(block.id);
           const toolName = toNonEmptyString(block.name);
+          // Skip tool calls without valid name - this can happen when switching models
+          // and the context contains function_response from a different model format
           if (!callIdRaw || !toolName) {
             continue;
           }
@@ -413,6 +415,10 @@ export function convertMessagesToInputItems(
     const parts = Array.isArray(m.content) ? contentToOpenAIParts(m.content, modelOverride) : [];
     const textOutput = contentToText(m.content);
     const imageParts = parts.filter((part) => part.type === "input_image");
+    // Skip if callId is empty (no corresponding function_call)
+    if (!callId) {
+      continue;
+    }
     items.push({
       type: "function_call_output",
       call_id: callId,
