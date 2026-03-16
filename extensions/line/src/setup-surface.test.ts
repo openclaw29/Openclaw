@@ -74,4 +74,51 @@ describe("line setup wizard", () => {
     expect(result.cfg.channels?.line?.channelAccessToken).toBe("line-token");
     expect(result.cfg.channels?.line?.channelSecret).toBe("line-secret");
   });
+
+  it("re-enables and refreshes accounts.default when rerunning default account setup", async () => {
+    const prompter = createPrompter({
+      text: vi.fn(async ({ message }: { message: string }) => {
+        if (message === "Enter LINE channel access token") {
+          return "fresh-token";
+        }
+        if (message === "Enter LINE channel secret") {
+          return "fresh-secret";
+        }
+        throw new Error(`Unexpected prompt: ${message}`);
+      }) as WizardPrompter["text"],
+    });
+
+    const result = await lineConfigureAdapter.configure({
+      cfg: {
+        channels: {
+          line: {
+            enabled: true,
+            accounts: {
+              default: {
+                enabled: false,
+                channelAccessToken: "stale-token",
+                channelSecret: "stale-secret",
+              },
+            },
+          },
+        },
+      } as OpenClawConfig,
+      runtime: createRuntimeEnv(),
+      prompter,
+      options: {},
+      accountOverrides: {},
+      shouldPromptAccountIds: false,
+      forceAllowFrom: false,
+    });
+
+    expect(result.cfg.channels?.line?.enabled).toBe(true);
+    expect(result.cfg.channels?.line?.accounts?.default?.enabled).toBe(true);
+    expect(result.cfg.channels?.line?.accounts?.default?.channelAccessToken).toBe("fresh-token");
+    expect(result.cfg.channels?.line?.accounts?.default?.channelSecret).toBe("fresh-secret");
+
+    const resolved = resolveLineAccount({ cfg: result.cfg, accountId: "default" });
+    expect(resolved.enabled).toBe(true);
+    expect(resolved.channelAccessToken).toBe("fresh-token");
+    expect(resolved.channelSecret).toBe("fresh-secret");
+  });
 });
