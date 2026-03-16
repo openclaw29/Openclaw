@@ -247,7 +247,7 @@ jobs:
 
       - name: Run ${{ matrix.task }} (${{ matrix.runtime }})
         if: matrix.runtime != 'bun' || github.event_name != 'pull_request'
-        run: ${{ matrix.command }}
+        run: ${{ matrix.command }} # zizmor: ignore[template-injection]
 
   extension-fast:
     name: "extension-fast (${{ matrix.extension }})"
@@ -270,7 +270,9 @@ jobs:
           use-sticky-disk: "false"
 
       - name: Run changed extension tests
-        run: pnpm test:extension ${{ matrix.extension }}
+        env:
+          EXTENSION: ${{ matrix.extension }}
+        run: pnpm test:extension "$EXTENSION"
 
   # Types, lint, and format check.
   check:
@@ -576,20 +578,20 @@ jobs:
           use-actions-cache: "true"
 
       - name: Runtime versions
+        shell: bash
         run: |
+          set -euo pipefail
           node -v
           npm -v
           pnpm -v
 
-      - name: Capture node path
-        run: echo "NODE_BIN=$(dirname \"$(node -p \"process.execPath\")\")" >> "$GITHUB_ENV"
-
       - name: Install dependencies
+        shell: bash
         env:
           CI: true
         run: |
-          export PATH="$NODE_BIN:$PATH"
-          which node
+          set -euo pipefail
+          command -v node
           node -v
           pnpm -v
           # Persist Windows-native postinstall outputs in the pnpm store so restored
@@ -598,7 +600,9 @@ jobs:
 
       - name: Configure test shard (Windows)
         if: matrix.task == 'test'
+        shell: bash
         run: |
+          set -euo pipefail
           echo "OPENCLAW_TEST_SHARDS=${{ matrix.shard_count }}" >> "$GITHUB_ENV"
           echo "OPENCLAW_TEST_SHARD_INDEX=${{ matrix.shard_index }}" >> "$GITHUB_ENV"
 
@@ -607,7 +611,7 @@ jobs:
         run: pnpm canvas:a2ui:bundle
 
       - name: Run ${{ matrix.task }} (${{ matrix.runtime }})
-        run: ${{ matrix.command }}
+        run: ${{ matrix.command }} # zizmor: ignore[template-injection]
 
   # Consolidated macOS job: runs TS tests + Swift lint/build/test sequentially
   # on a single runner. GitHub limits macOS concurrent jobs to 5 per org;
@@ -905,4 +909,4 @@ jobs:
 
       - name: Run Android ${{ matrix.task }}
         working-directory: apps/android
-        run: ${{ matrix.command }}
+        run: ${{ matrix.command }} # zizmor: ignore[template-injection]
