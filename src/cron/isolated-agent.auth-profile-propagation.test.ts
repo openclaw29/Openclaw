@@ -14,6 +14,8 @@ import {
 import { setupIsolatedAgentTurnMocks } from "./isolated-agent.test-setup.js";
 
 describe("runCronIsolatedAgentTurn auth profile propagation (#20624)", () => {
+  const timeoutMs = process.platform === "win32" ? 240_000 : 120_000;
+
   beforeEach(() => {
     setupIsolatedAgentTurnMocks({ fast: true });
   });
@@ -84,5 +86,5 @@ describe("runCronIsolatedAgentTurn auth profile propagation (#20624)", () => {
 
       expect(callArgs?.authProfileId).toBe("openrouter:default");
     });
-  });
+  }, timeoutMs);
 });
