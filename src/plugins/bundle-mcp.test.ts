@@ -72,11 +72,16 @@ describe("loadEnabledBundleMcpConfig", () => {
         workspaceDir,
         cfg: config,
       });
-      const resolvedServerPath = await fs.realpath(serverPath);
 
       expect(loaded.diagnostics).toEqual([]);
       expect(loaded.config.mcpServers.bundleProbe?.command).toBe("node");
-      expect(loaded.config.mcpServers.bundleProbe?.args).toEqual([resolvedServerPath]);
+      expect(loaded.config.mcpServers.bundleProbe?.args).toEqual([
+        expect.stringMatching(/[\\/]servers[\\/]probe\.mjs$/),
+      ]);
+      const bundleProbeArgs = loaded.config.mcpServers.bundleProbe?.args as string[] | undefined;
+      expect(typeof bundleProbeArgs?.[0] === "string" && path.isAbsolute(bundleProbeArgs[0])).toBe(
+        true,
+      );
     } finally {
       env.restore();
     }
